@@ -1,0 +1,646 @@
+<!DOCTYPE html>a
+<html lang="th">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>mini BMI - คำนวณดัชนีมวลกาย</title>
+    
+    <!-- โหลด Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    
+    <!-- โหลดฟอนต์ Prompt และ Kanit จาก Google Fonts เพื่อความอ่านง่ายและมินิมอล -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Prompt:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+
+    <!-- กำหนดค่าสีและฟอนต์เริ่มต้นใน Tailwind Config -->
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['Prompt', 'sans-serif'],
+                    },
+                    colors: {
+                        cream: '#FDFDFB',      // สีขาวนวล (พื้นหลัง)
+                        mint: {
+                            light: '#E6F8F3',
+                            DEFAULT: '#6EE7B7', // สีเขียวมิ้น (สีหลัก)
+                            dark: '#34D399',
+                            text: '#065F46'
+                        },
+                        pastelBlue: {
+                            light: '#EFF6FF',
+                            DEFAULT: '#93C5FD', // สีฟ้าพาสเทล (สีรอง)
+                            dark: '#60A5FA',
+                            text: '#1E40AF'
+                        }
+                    },
+                    animation: {
+                        'float': 'float 3s ease-in-out infinite',
+                        'float-delayed': 'float 3s ease-in-out 1.5s infinite',
+                        'bounce-slow': 'bounce 2.5s infinite',
+                    },
+                    keyframes: {
+                        float: {
+                            '0%, 100%': { transform: 'translateY(0px) rotate(0deg)' },
+                            '50%': { transform: 'translateY(-8px) rotate(3deg)' },
+                        }
+                    }
+                }
+            }
+        }
+    </script>
+</head>
+<body class="bg-pastelBlue-light text-slate-700 min-h-screen flex items-center justify-center p-4 sm:p-6 relative overflow-x-hidden selection:bg-mint selection:text-mint-text transition-colors duration-500">
+
+    <!-- ================= ส่วนที่ 1: หน้าปกแอป (Cover Screen) ================= -->
+    <section id="cover-screen" class="fixed inset-0 z-50 bg-gradient-to-br from-pastelBlue-light via-[#E0F2FE] to-[#DBEAFE] flex flex-col items-center justify-center p-6 text-center overflow-hidden transition-all duration-500">
+        
+        <!-- ของตกแต่งพื้นหลัง (ก้อนเมฆ วงกลมแสง และจุดดาวมินิมอล) -->
+        <div class="absolute inset-0 pointer-events-none overflow-hidden">
+            <!-- วงกลมฟุ้งสีขาวและเขียวมิ้น -->
+            <div class="absolute -top-20 -left-20 w-72 h-72 bg-white/40 rounded-full blur-2xl"></div>
+            <div class="absolute -bottom-24 -right-24 w-80 h-80 bg-mint/30 rounded-full blur-2xl"></div>
+            <div class="absolute top-1/3 right-10 w-40 h-40 bg-white/30 rounded-full blur-xl"></div>
+
+            <!-- ก้อนเมฆ SVG มินิมอล -->
+            <svg class="absolute top-10 left-8 sm:left-20 w-24 sm:w-32 text-white/75 animate-float" viewBox="0 0 120 60" fill="currentColor">
+                <path d="M25 50H95C106 50 115 41 115 30C115 19.5 107 11 96.5 10.1C92.5 4 85.5 0 77.5 0C66.5 0 57.2 7.8 55.2 18.2C52.8 17.4 50.2 17 47.5 17C35.6 17 26 26.6 26 38.5C26 39.2 26 39.8 26.1 40.5C17.2 41.2 10 48.6 10 50H25Z"/>
+            </svg>
+            <svg class="absolute bottom-24 right-6 sm:right-24 w-28 sm:w-36 text-white/70 animate-float-delayed" viewBox="0 0 120 60" fill="currentColor">
+                <path d="M25 50H95C106 50 115 41 115 30C115 19.5 107 11 96.5 10.1C92.5 4 85.5 0 77.5 0C66.5 0 57.2 7.8 55.2 18.2C52.8 17.4 50.2 17 47.5 17C35.6 17 26 26.6 26 38.5C26 39.2 26 39.8 26.1 40.5C17.2 41.2 10 48.6 10 50H25Z"/>
+            </svg>
+
+            <!-- ประกายวิ้งๆ (Sparkles) -->
+            <span class="absolute top-24 right-1/4 text-white text-xl sm:text-2xl animate-pulse">✦</span>
+            <span class="absolute bottom-32 left-1/4 text-mint-dark/60 text-lg sm:text-xl animate-pulse">✦</span>
+            <span class="absolute top-1/2 left-10 text-white text-base animate-bounce-slow">●</span>
+            <span class="absolute top-1/4 right-12 text-pastelBlue-dark/40 text-lg animate-bounce-slow">●</span>
+
+            <!-- สติ๊กเกอร์ผักผลไม้รอบหน้าปก -->
+            <div class="absolute top-16 right-8 sm:top-20 sm:right-28 text-4xl sm:text-6xl animate-float select-none drop-shadow-md">🥑</div>
+            <div class="absolute bottom-16 left-8 sm:bottom-20 sm:left-28 text-4xl sm:text-6xl animate-float-delayed select-none drop-shadow-md">🥦</div>
+            <div class="absolute top-1/3 left-6 sm:left-24 text-3xl sm:text-5xl animate-float-delayed select-none drop-shadow-md">🍓</div>
+            <div class="absolute bottom-1/3 right-6 sm:right-24 text-3xl sm:text-5xl animate-float select-none drop-shadow-md">🥕</div>
+            <div class="hidden sm:block absolute top-12 left-1/3 text-4xl animate-float select-none drop-shadow-sm">🍊</div>
+            <div class="hidden sm:block absolute bottom-12 right-1/3 text-4xl animate-float-delayed select-none drop-shadow-sm">🍏</div>
+        </div>
+
+        <!-- การ์ดตรงกลางหน้าปก -->
+        <div class="relative z-10 max-w-md w-full bg-white/80 backdrop-blur-md rounded-[2.5rem] p-8 sm:p-10 shadow-[0_20px_50px_rgba(96,165,250,0.25)] border-2 border-white flex flex-col items-center">
+            
+            <!-- มาสคอตจิ๋ว "น้องใบมิ้นต์" ขนาดใหญ่บนหน้าปก -->
+            <div class="relative mb-5">
+                <div class="w-32 h-32 sm:w-36 sm:h-36 bg-gradient-to-b from-mint-light to-white rounded-full flex items-center justify-center shadow-lg border-4 border-white animate-float">
+                    <svg class="w-24 h-24 sm:w-28 sm:h-28" viewBox="0 0 100 100" fill="none" xmlns="http://www.w3.org/2000/svg">
+                        <!-- ใบไม้บนหัวมาสคอต -->
+                        <path d="M50 22C50 22 42 8 30 12C20 15 28 28 50 22Z" fill="#34D399"/>
+                        <path d="M50 22C50 22 58 6 70 10C80 13 72 26 50 22Z" fill="#6EE7B7"/>
+                        <!-- ลำตัวกลมๆ สีเขียวมิ้น -->
+                        <circle cx="50" cy="56" r="34" fill="#A7F3D0" stroke="#34D399" stroke-width="3"/>
+                        <!-- แขนจิ๋วโบกมือทักทาย -->
+                        <path d="M17 54C11 48 12 40 18 42" stroke="#34D399" stroke-width="4" stroke-linecap="round"/>
+                        <path d="M83 54C89 48 88 40 82 42" stroke="#34D399" stroke-width="4" stroke-linecap="round"/>
+                        <!-- แก้มชมพู -->
+                        <ellipse cx="33" cy="60" rx="5.5" ry="3.5" fill="#FDA4AF" opacity="0.85"/>
+                        <ellipse cx="67" cy="60" rx="5.5" ry="3.5" fill="#FDA4AF" opacity="0.85"/>
+                        <!-- ดวงตาเป็นประกาย -->
+                        <circle cx="38" cy="52" r="4" fill="#1E293B"/>
+                        <circle cx="62" cy="52" r="4" fill="#1E293B"/>
+                        <circle cx="39.5" cy="50.5" r="1.5" fill="#FFFFFF"/>
+                        <circle cx="63.5" cy="50.5" r="1.5" fill="#FFFFFF"/>
+                        <!-- ปากยิ้มสดใส -->
+                        <path d="M43 62Q50 70 57 62" stroke="#1E293B" stroke-width="2.8" stroke-linecap="round" fill="none"/>
+                    </svg>
+                </div>
+                <!-- ป้ายชื่อน้องใบมิ้นต์ -->
+                <span class="absolute -bottom-2 left-1/2 -translate-x-1/2 bg-mint-dark text-white text-xs font-semibold px-3.5 py-1 rounded-full shadow-sm whitespace-nowrap">
+                    น้องใบมิ้นต์ 🌱
+                </span>
+            </div>
+
+            <!-- ชื่อแอปและคำโปรย -->
+            <span class="text-xs font-semibold tracking-wider uppercase text-pastelBlue-text bg-pastelBlue-light px-3 py-1 rounded-full border border-pastelBlue/40 mb-2">
+                Minimal Health Tracker
+            </span>
+            <h1 class="text-4xl sm:text-5xl font-bold text-slate-800 tracking-tight mb-2">
+                mini <span class="text-mint-dark">BMI</span>
+            </h1>
+            <p class="text-sm sm:text-base text-slate-500 mb-7 leading-relaxed">
+                เช็กค่าดัชนีมวลกายและสมดุลสุขภาพ<br>ไปพร้อมกับน้องใบมิ้นต์และผองเพื่อนผักผลไม้
+            </p>
+
+            <!-- ปุ่มเข้าสู่แอป -->
+            <button 
+                type="button" 
+                onclick="enterApp()"
+                class="w-full bg-gradient-to-r from-mint-dark to-emerald-400 hover:from-emerald-500 hover:to-teal-500 active:scale-[0.98] text-white font-semibold text-base sm:text-lg py-3.5 px-8 rounded-2xl shadow-lg shadow-mint/40 transition-all duration-200 flex items-center justify-center gap-2 cursor-pointer"
+            >
+                <span>เริ่มต้นใช้งาน</span>
+                <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M13 7l5 5m0 0l-5 5m5-5H6"></path>
+                </svg>
+            </button>
+        </div>
+    </section>
+
+    <!-- ================= ส่วนที่ 2: พื้นหลังและหน้าแอปคำนวณหลัก ================= -->
+    <!-- ของตกแต่งพื้นหลังสีฟ้าพาสเทล (สติ๊กเกอร์ผักผลไม้ + ก้อนเมฆมินิมอล) -->
+    <div class="fixed inset-0 pointer-events-none overflow-hidden z-0">
+        <!-- วงกลมแสงนุ่มๆ บนพื้นหลังฟ้าพาสเทล -->
+        <div class="absolute -top-16 -right-16 w-64 h-64 bg-white/50 rounded-full blur-2xl"></div>
+        <div class="absolute -bottom-16 -left-16 w-72 h-72 bg-mint-light/60 rounded-full blur-2xl"></div>
+
+        <!-- อะโวคาโด -->
+        <div class="absolute top-8 left-6 sm:top-12 sm:left-16 text-3xl sm:text-5xl opacity-85 animate-float select-none drop-shadow-sm">
+            🥑
+        </div>
+        <!-- บรอกโคลี -->
+        <div class="absolute bottom-10 left-8 sm:bottom-16 sm:left-20 text-3xl sm:text-5xl opacity-85 animate-float-delayed select-none drop-shadow-sm">
+            🥦
+        </div>
+        <!-- แอปเปิล -->
+        <div class="absolute top-12 right-8 sm:top-16 sm:right-20 text-3xl sm:text-5xl opacity-85 animate-float-delayed select-none drop-shadow-sm">
+            🍎
+        </div>
+        <!-- แครอท -->
+        <div class="absolute bottom-12 right-6 sm:bottom-16 sm:right-16 text-3xl sm:text-5xl opacity-85 animate-float select-none drop-shadow-sm">
+            🥕
+        </div>
+    </div>
+
+    <!-- คอนเทนเนอร์หลักของแอป (ซ่อนไว้ก่อนจนกว่าจะกดเข้าแอปจากหน้าปก) -->
+    <main id="main-app" class="hidden opacity-0 relative z-10 w-full max-w-4xl bg-cream/95 backdrop-blur-md rounded-3xl shadow-[0_10px_40px_-10px_rgba(96,165,250,0.35)] border-2 border-white p-6 sm:p-8 lg:p-10 transition-all duration-500">
+        
+        <!-- ส่วนหัว (Header) พร้อมมาสคอตจิ๋วและปุ่มกลับหน้าปก -->
+        <header class="flex flex-col sm:flex-row items-center justify-between border-b border-slate-100 pb-5 mb-6 gap-4">
+            <div class="flex items-center gap-3.5">
+                <!-- มาสคอตจิ๋ว (น้องใบมิ้นต์) สร้างด้วย SVG -->
+                <div id="mascot-container" onclick="backToCover()" title="กลับไปหน้าปก" class="cursor-pointer w-14 h-14 bg-mint-light rounded-2xl flex items-center justify-center shadow-inner border border-mint/40 shrink-0 transition-transform duration-300 hover:scale-110">
+                    <svg id="mascot-svg" class="w-11 h-11" viewBox="0 0 100 100" fill="none" xmlns="http://www.w3.org/2000/svg">
+                        <!-- ใบไม้บนหัวมาสคอต -->
+                        <path d="M50 22C50 22 42 8 30 12C20 15 28 28 50 22Z" fill="#34D399"/>
+                        <path d="M50 22C50 22 58 6 70 10C80 13 72 26 50 22Z" fill="#6EE7B7"/>
+                        <!-- ลำตัวกลมๆ สีเขียวมิ้น -->
+                        <circle cx="50" cy="56" r="34" fill="#A7F3D0" stroke="#34D399" stroke-width="3"/>
+                        <!-- แก้มชมพู -->
+                        <ellipse cx="33" cy="60" rx="5" ry="3" fill="#FDA4AF" opacity="0.8"/>
+                        <ellipse cx="67" cy="60" rx="5" ry="3" fill="#FDA4AF" opacity="0.8"/>
+                        <!-- ดวงตา -->
+                        <circle cx="38" cy="52" r="3.5" fill="#1E293B"/>
+                        <circle cx="62" cy="52" r="3.5" fill="#1E293B"/>
+                        <circle cx="39" cy="51" r="1.2" fill="#FFFFFF"/>
+                        <circle cx="63" cy="51" r="1.2" fill="#FFFFFF"/>
+                        <!-- ปากยิ้ม -->
+                        <path id="mascot-mouth" d="M44 62Q50 68 56 62" stroke="#1E293B" stroke-width="2.5" stroke-linecap="round" fill="none"/>
+                    </svg>
+                </div>
+                <div>
+                    <div class="flex items-center gap-2">
+                        <h1 class="text-2xl sm:text-3xl font-bold text-slate-800 tracking-tight">mini <span class="text-mint-dark">BMI</span></h1>
+                        <button type="button" onclick="backToCover()" class="text-xs font-medium bg-pastelBlue-light hover:bg-pastelBlue/30 text-pastelBlue-text px-2.5 py-0.5 rounded-full border border-pastelBlue/40 transition-colors cursor-pointer">
+                            หน้าปก
+                        </button>
+                    </div>
+                    <p class="text-xs sm:text-sm text-slate-500 mt-0.5">เช็กสมดุลร่างกายง่ายๆ สไตล์มินิมอล</p>
+                </div>
+            </div>
+
+            <!-- กล่องคำพูดของมาสคอตจิ๋ว -->
+            <div class="bg-pastelBlue-light/70 border border-pastelBlue/40 rounded-2xl px-4 py-2 text-xs sm:text-sm text-pastelBlue-text flex items-center gap-2 max-w-xs sm:max-w-sm">
+                <span class="text-base">💬</span>
+                <p id="mascot-speech" class="leading-snug">สวัสดี! กรอกน้ำหนักและส่วนสูงให้เราช่วยคำนวณนะ</p>
+            </div>
+        </header>
+
+        <!-- กล่องแจ้งเตือนเมื่อกรอกข้อมูลไม่ครบหรือไม่ถูกต้อง (ซ่อนไว้เป็นค่าเริ่มต้น ไม่ใช้ alert) -->
+        <div id="error-box" class="hidden mb-6 bg-rose-50 border border-rose-200 text-rose-700 px-4 py-3.5 rounded-2xl flex items-center justify-between gap-3 transition-all duration-300" role="alert">
+            <div class="flex items-center gap-2.5">
+                <span class="text-xl">⚠️</span>
+                <span id="error-message" class="text-sm font-medium">กรุณากรอกข้อมูลให้ครบถ้วนและถูกต้อง</span>
+            </div>
+            <button type="button" onclick="hideError()" class="text-rose-400 hover:text-rose-600 p-1 rounded-lg transition-colors" aria-label="ปิดการแจ้งเตือน">
+                ✕
+            </button>
+        </div>
+
+        <!-- เนื้อหาหลัก แบ่งเป็น 2 คอลัมน์ในแนวนอน/จอใหญ่ และ 1 คอลัมน์ในแนวตั้ง -->
+        <div class="grid grid-cols-1 md:grid-cols-12 gap-6 lg:gap-8 items-stretch">
+            
+            <!-- ส่วนที่ 1: ฟอร์มกรอกข้อมูล (ฝั่งซ้าย) -->
+            <section class="md:col-span-5 flex flex-col justify-between bg-cream rounded-2xl p-5 sm:p-6 border border-slate-100">
+                <div class="space-y-5">
+                    <h2 class="text-base font-semibold text-slate-700 flex items-center gap-2">
+                        <span class="w-2.5 h-2.5 rounded-full bg-mint-dark"></span>
+                        ข้อมูลร่างกายของคุณ
+                    </h2>
+
+                    <!-- ช่องกรอกน้ำหนัก -->
+                    <div>
+                        <label for="weight" class="block text-sm font-medium text-slate-600 mb-1.5">
+                            น้ำหนัก (Weight)
+                        </label>
+                        <div class="relative flex items-center">
+                            <input 
+                                type="number" 
+                                id="weight" 
+                                step="0.1" 
+                                min="1" 
+                                max="500"
+                                placeholder="เช่น 55.5" 
+                                class="w-full bg-white border-2 border-slate-200 focus:border-mint-dark focus:ring-4 focus:ring-mint/20 rounded-2xl px-4 py-3 text-slate-800 text-base font-medium outline-none transition-all pr-14"
+                            >
+                            <span class="absolute right-4 text-sm font-semibold text-mint-text bg-mint-light px-2.5 py-1 rounded-xl">
+                                kg
+                            </span>
+                        </div>
+                    </div>
+
+                    <!-- ช่องกรอกส่วนสูง -->
+                    <div>
+                        <label for="height" class="block text-sm font-medium text-slate-600 mb-1.5">
+                            ส่วนสูง (Height)
+                        </label>
+                        <div class="relative flex items-center">
+                            <input 
+                                type="number" 
+                                id="height" 
+                                step="0.1" 
+                                min="30" 
+                                max="300"
+                                placeholder="เช่น 165" 
+                                class="w-full bg-white border-2 border-slate-200 focus:border-pastelBlue-dark focus:ring-4 focus:ring-pastelBlue/20 rounded-2xl px-4 py-3 text-slate-800 text-base font-medium outline-none transition-all pr-14"
+                            >
+                            <span class="absolute right-4 text-sm font-semibold text-pastelBlue-text bg-pastelBlue-light px-2.5 py-1 rounded-xl">
+                                cm
+                            </span>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- ปุ่มกด Calculate และปุ่มล้างค่า -->
+                <div class="mt-7 pt-2 flex gap-3">
+                    <button 
+                        type="button" 
+                        id="calculate-btn"
+                        onclick="calculateBMI()"
+                        class="flex-1 bg-gradient-to-r from-mint-dark to-emerald-400 hover:from-emerald-500 hover:to-teal-500 active:scale-[0.98] text-white font-semibold py-3.5 px-6 rounded-2xl shadow-md shadow-mint/40 transition-all duration-200 flex items-center justify-center gap-2 cursor-pointer text-base"
+                    >
+                        <span>Calculate</span>
+                        <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 7h6m0 10v-3m-3 3h.01M9 17h.01M9 14h.01M12 14h.01M15 11h.01M12 11h.01M9 11h.01M7 21h10a2 2 0 002-2V5a2 2 0 00-2-2H7a2 2 0 00-2 2v14a2 2 0 002 2z"></path>
+                        </svg>
+                    </button>
+
+                    <button 
+                        type="button" 
+                        onclick="resetForm()"
+                        title="ล้างข้อมูล"
+                        class="bg-slate-100 hover:bg-slate-200 active:scale-[0.98] text-slate-600 font-medium p-3.5 rounded-2xl transition-all duration-200 flex items-center justify-center cursor-pointer"
+                        aria-label="ล้างข้อมูล"
+                    >
+                        <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15"></path>
+                        </svg>
+                    </button>
+                </div>
+            </section>
+
+            <!-- ส่วนที่ 2: แสดงผลลัพธ์ (ฝั่งขวา) ครบทั้ง ตัวเลข, ข้อความ และรูปภาพ -->
+            <section class="md:col-span-7 flex flex-col justify-between bg-gradient-to-br from-mint-light/50 via-white to-pastelBlue-light/50 rounded-2xl p-5 sm:p-6 border border-mint/30 relative overflow-hidden">
+                
+                <!-- สติ๊กเกอร์ตกแต่งมุมการ์ด -->
+                <div class="absolute -bottom-3 -right-3 text-6xl opacity-15 pointer-events-none select-none">
+                    🥗
+                </div>
+
+                <!-- สถานะเริ่มต้นก่อนคำนวณ -->
+                <div id="result-placeholder" class="h-full flex flex-col items-center justify-center text-center py-8 px-4">
+                    <div class="w-24 h-24 bg-white rounded-full shadow-sm border border-slate-100 flex items-center justify-center mb-4 animate-bounce-slow">
+                        <span class="text-4xl">📏</span>
+                    </div>
+                    <h3 class="text-lg font-semibold text-slate-700 mb-1">รอผลลัพธ์ของคุณอยู่</h3>
+                    <p class="text-sm text-slate-500 max-w-xs">
+                        กรอกน้ำหนักและส่วนสูงทางด้านซ้าย แล้วกดปุ่ม <span class="font-semibold text-mint-dark">Calculate</span> เพื่อดูค่า BMI ของคุณ
+                    </p>
+                </div>
+
+                <!-- กล่องแสดงผลลัพธ์จริง (จะแสดงเมื่อกดคำนวณสำเร็จ) -->
+                <div id="result-content" class="hidden h-full flex flex-col justify-between space-y-5">
+                    
+                    <!-- แถวบน: ตัวเลข BMI + รูปภาพประกอบตามเกณฑ์ -->
+                    <div class="flex flex-col sm:flex-row items-center justify-between gap-4 bg-white/80 backdrop-blur-sm p-4 sm:p-5 rounded-2xl border border-slate-100 shadow-sm">
+                        <div class="text-center sm:text-left">
+                            <span class="text-xs font-semibold uppercase tracking-wider text-slate-400">ค่าดัชนีมวลกาย (BMI)</span>
+                            <!-- 1. แสดงผลรูปแบบตัวเลข (ทศนิยม 2 ตำแหน่ง) -->
+                            <div class="flex items-baseline justify-center sm:justify-start gap-2 mt-1">
+                                <span id="bmi-number" class="text-4xl sm:text-5xl font-bold text-slate-800 tracking-tight">0.00</span>
+                                <span class="text-xs font-medium text-slate-400">kg/m²</span>
+                            </div>
+                            <!-- 2. แสดงผลรูปแบบข้อความ (ป้ายสถานะ) -->
+                            <div class="mt-2.5">
+                                <span id="bmi-badge" class="inline-flex items-center gap-1.5 px-3.5 py-1 rounded-full text-sm font-semibold">
+                                    <!-- ข้อความสถานะจะถูกใส่ด้วย JS -->
+                                </span>
+                            </div>
+                        </div>
+
+                        <!-- 3. แสดงผลรูปแบบรูปภาพ (ภาพเวกเตอร์สื่อความหมายตามเกณฑ์ BMI) -->
+                        <div id="bmi-illustration" class="w-28 h-28 sm:w-32 sm:h-32 rounded-2xl flex items-center justify-center p-2 shrink-0 transition-all duration-300">
+                            <!-- รูปภาพ SVG จะถูกเปลี่ยนตามผลลัพธ์ด้วย JS -->
+                        </div>
+                    </div>
+
+                    <!-- แถบวัดระดับเกณฑ์ BMI แบบ Visual Bar -->
+                    <div class="space-y-1.5">
+                        <div class="flex justify-between text-[11px] font-medium text-slate-400 px-1">
+                            <span>ผอม (&lt;18.5)</span>
+                            <span>สมส่วน (18.5-22.9)</span>
+                            <span>ท้วม (23-24.9)</span>
+                            <span>อ้วน (&ge;25)</span>
+                        </div>
+                        <div class="w-full h-3 bg-slate-200/70 rounded-full overflow-hidden flex p-0.5">
+                            <div class="h-full bg-pastelBlue w-1/4 rounded-l-full" title="น้ำหนักน้อย"></div>
+                            <div class="h-full bg-mint-dark w-1/4" title="สมส่วน"></div>
+                            <div class="h-full bg-amber-300 w-1/4" title="น้ำหนักเกิน"></div>
+                            <div class="h-full bg-rose-400 w-1/4 rounded-r-full" title="อ้วน"></div>
+                        </div>
+                    </div>
+
+                    <!-- คำแนะนำสุขภาพแบบข้อความ -->
+                    <div class="bg-white/90 rounded-2xl p-4 border border-slate-100 flex items-start gap-3">
+                        <span id="advice-icon" class="text-2xl shrink-0 mt-0.5">🍏</span>
+                        <div>
+                            <h4 class="text-xs font-bold text-slate-700 mb-0.5">คำแนะนำจากน้องใบมิ้นต์</h4>
+                            <p id="bmi-description" class="text-xs sm:text-sm text-slate-600 leading-relaxed">
+                                <!-- ข้อความคำแนะนำ -->
+                            </p>
+                        </div>
+                    </div>
+
+                </div>
+            </section>
+        </div>
+
+        <!-- ส่วนท้าย (Footer) -->
+        <footer class="mt-6 pt-4 border-t border-slate-100 flex flex-col sm:flex-row items-center justify-between text-xs text-slate-400 gap-2">
+            <p>สูตรคำนวณ: BMI = น้ำหนัก (kg) / [ส่วนสูง (cm) / 100]²</p>
+            <p class="flex items-center gap-1">
+                <span>ดูแลสุขภาพด้วยผักผลไม้ทุกวันนะ</span>
+                <span>🥬🍓🍊</span>
+            </p>
+        </footer>
+    </main>
+
+    <!-- ส่วนของ JavaScript สำหรับคำนวณและควบคุม UI -->
+    <script>
+        /**
+         * ฟังก์ชันแสดงกล่องแจ้งเตือนเมื่อกรอกข้อมูลผิดพลาด (แทนการใช้ alert)
+         * @param {string} message - ข้อความแจ้งเตือนที่ต้องการแสดง
+         */
+        function showError(message) {
+            const errorBox = document.getElementById('error-box');
+            const errorMessage = document.getElementById('error-message');
+            const mascotSpeech = document.getElementById('mascot-speech');
+
+            errorMessage.textContent = message;
+            errorBox.classList.remove('hidden');
+            
+            // อัปเดตคำพูดมาสคอต
+            mascotSpeech.textContent = "เอ๊ะ! ดูเหมือนข้อมูลจะยังไม่ถูกต้อง ลองเช็กอีกทีนะ";
+            
+            // ซ่อนผลลัพธ์เดิม (หากเคยคำนวณไว้) เพื่อไม่ให้สับสน
+            document.getElementById('result-content').classList.add('hidden');
+            document.getElementById('result-placeholder').classList.remove('hidden');
+        }
+
+        /**
+         * ฟังก์ชันซ่อนกล่องแจ้งเตือน
+         */
+        function hideError() {
+            const errorBox = document.getElementById('error-box');
+            errorBox.classList.add('hidden');
+        }
+
+        /**
+         * ฟังก์ชันสร้างรูปภาพประกอบ (SVG Illustration) ตามเกณฑ์ BMI
+         * @param {string} category - หมวดหมู่ BMI ('underweight', 'normal', 'overweight', 'obese')
+         * @returns {string} โค้ด SVG รูปภาพประกอบ
+         */
+        function getCategoryIllustration(category) {
+            switch (category) {
+                case 'underweight':
+                    // รูปภาพโทนฟ้าพาสเทล: ชามสลัดและพลังงานเสริม
+                    return `
+                        <svg viewBox="0 0 120 120" class="w-full h-full" fill="none" xmlns="http://www.w3.org/2000/svg">
+                            <circle cx="60" cy="60" r="52" fill="#EFF6FF"/>
+                            <!-- แก้วนมและขนมปังโฮลวีตสื่อถึงการเพิ่มสารอาหาร -->
+                            <rect x="34" y="42" width="24" height="38" rx="4" fill="#FFFFFF" stroke="#60A5FA" stroke-width="3"/>
+                            <path d="M34 54H58" stroke="#93C5FD" stroke-width="3"/>
+                            <path d="M66 56C66 47 72 42 80 42C88 42 94 47 94 56V76C94 78.2 92.2 80 90 80H70C67.8 80 66 78.2 66 76V56Z" fill="#FDE68A" stroke="#F59E0B" stroke-width="3"/>
+                            <circle cx="80" cy="30" r="6" fill="#93C5FD"/>
+                            <path d="M80 20V24M72 24L75 27M88 24L85 27" stroke="#60A5FA" stroke-width="2.5" stroke-linecap="round"/>
+                        </svg>`;
+                case 'normal':
+                    // รูปภาพโทนเขียวมิ้น: หัวใจสุขภาพดีและผลไม้สด
+                    return `
+                        <svg viewBox="0 0 120 120" class="w-full h-full" fill="none" xmlns="http://www.w3.org/2000/svg">
+                            <circle cx="60" cy="60" r="52" fill="#E6F8F3"/>
+                            <!-- หัวใจเขียวมิ้นแข็งแรง -->
+                            <path d="M60 88C60 88 28 68 28 46C28 36 36 28 46 28C52 28 57 31 60 36C63 31 68 28 74 28C84 28 92 36 92 46C92 68 60 88 60 88Z" fill="#6EE7B7" stroke="#10B981" stroke-width="3"/>
+                            <!-- เครื่องหมายถูกตรงกลาง -->
+                            <path d="M48 54L56 62L73 45" stroke="#FFFFFF" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/>
+                            <!-- ประกายวิ้งๆ -->
+                            <circle cx="30" cy="28" r="3" fill="#34D399"/>
+                            <circle cx="92" cy="30" r="4" fill="#60A5FA"/>
+                        </svg>`;
+                case 'overweight':
+                    // รูปภาพโทนเหลืองพาสเทล: รองเท้าวิ่งและผักใบเขียว
+                    return `
+                        <svg viewBox="0 0 120 120" class="w-full h-full" fill="none" xmlns="http://www.w3.org/2000/svg">
+                            <circle cx="60" cy="60" r="52" fill="#FEF3C7"/>
+                            <!-- แอปเปิลและดัมเบลเบาๆ สื่อถึงการขยับร่างกาย -->
+                            <circle cx="52" cy="64" r="22" fill="#FCA5A5" stroke="#EF4444" stroke-width="3"/>
+                            <path d="M52 42C52 42 54 32 62 32" stroke="#10B981" stroke-width="3" stroke-linecap="round"/>
+                            <ellipse cx="64" cy="35" rx="7" ry="4" transform="rotate(-20 64 35)" fill="#34D399"/>
+                            <!-- ขวดน้ำดื่ม -->
+                            <rect x="76" y="46" width="16" height="36" rx="4" fill="#93C5FD" stroke="#3B82F6" stroke-width="2.5"/>
+                            <rect x="80" y="40" width="8" height="6" rx="1" fill="#3B82F6"/>
+                        </svg>`;
+                case 'obese':
+                default:
+                    // รูปภาพโทนส้มพีช/ชมพูอ่อน: ชามสลัดผักผลไม้เพื่อการดูแลเป็นพิเศษ
+                    return `
+                        <svg viewBox="0 0 120 120" class="w-full h-full" fill="none" xmlns="http://www.w3.org/2000/svg">
+                            <circle cx="60" cy="60" r="52" fill="#FFE4E6"/>
+                            <!-- ชามสลัดผักผลไม้ -->
+                            <path d="M28 60H92C92 78 78 88 60 88C42 88 28 78 28 60Z" fill="#FFFFFF" stroke="#FB7185" stroke-width="3"/>
+                            <!-- ผักใบเขียวและมะเขือเทศในชาม -->
+                            <circle cx="44" cy="54" r="10" fill="#6EE7B7"/>
+                            <circle cx="60" cy="50" r="12" fill="#34D399"/>
+                            <circle cx="76" cy="54" r="10" fill="#6EE7B7"/>
+                            <circle cx="52" cy="56" r="6" fill="#FDA4AF"/>
+                            <circle cx="70" cy="56" r="6" fill="#FBBF24"/>
+                        </svg>`;
+            }
+        }
+
+        /**
+         * ฟังก์ชันหลักสำหรับตรวจสอบข้อมูลและคำนวณค่า BMI
+         */
+        function calculateBMI() {
+            // ซ่อนแจ้งเตือนเก่าก่อนเริ่มตรวจสอบ
+            hideError();
+
+            const weightInput = document.getElementById('weight').value.trim();
+            const heightInput = document.getElementById('height').value.trim();
+
+            // 1. ตรวจสอบว่ากรอกข้อมูลครบหรือไม่
+            if (weightInput === '' || heightInput === '') {
+                showError('กรุณากรอกทั้งน้ำหนัก (kg) และส่วนสูง (cm) ให้ครบถ้วนก่อนกด Calculate');
+                return;
+            }
+
+            const weight = parseFloat(weightInput);
+            const heightCm = parseFloat(heightInput);
+
+            // 2. ตรวจสอบความถูกต้องของตัวเลข (ต้องเป็นตัวเลขมากกว่า 0 และอยู่ในช่วงที่เป็นไปได้)
+            if (isNaN(weight) || isNaN(heightCm) || weight <= 0 || heightCm <= 0) {
+                showError('กรุณากรอกน้ำหนักและส่วนสูงเป็นตัวเลขที่มากกว่า 0');
+                return;
+            }
+
+            if (weight > 500 || heightCm < 30 || heightCm > 300) {
+                showError('ค่าตัวเลขไม่อยู่ในช่วงที่สมเหตุสมผล กรุณาตรวจสอบน้ำหนัก (1-500 kg) และส่วนสูง (30-300 cm)');
+                return;
+            }
+
+            // 3. คำนวณตามสูตร: BMI = น้ำหนัก(kg) / [ส่วนสูง(cm) / 100]^2
+            const heightM = heightCm / 100;
+            const bmi = weight / (heightM * heightM);
+
+            // แปลงเป็นทศนิยม 2 ตำแหน่ง
+            const bmiFormatted = bmi.toFixed(2);
+
+            // 4. วิเคราะห์เกณฑ์ BMI (อ้างอิงเกณฑ์คนเอเชีย/มาตรฐานทั่วไปที่เข้าใจง่าย)
+            let category = '';
+            let statusText = '';
+            let badgeClass = '';
+            let description = '';
+            let adviceIcon = '';
+            let mascotMsg = '';
+
+            if (bmi < 18.5) {
+                category = 'underweight';
+                statusText = 'น้ำหนักน้อย / ผอม';
+                badgeClass = 'bg-pastelBlue-light text-pastelBlue-text border border-pastelBlue';
+                description = 'น้ำหนักของคุณน้อยกว่าเกณฑ์มาตรฐาน ควรรับประทานอาหารที่มีประโยชน์ให้ครบ 5 หมู่ เน้นโปรตีนและคาร์โบไฮเดรตเชิงซ้อน รวมถึงออกกำลังกายสร้างกล้ามเนื้อนะ';
+                adviceIcon = '🥛';
+                mascotMsg = 'มาเพิ่มพลังและสารอาหารดีๆ ให้ร่างกายแข็งแรงขึ้นกันเถอะ!';
+            } else if (bmi >= 18.5 && bmi <= 22.9) {
+                category = 'normal';
+                statusText = 'สมส่วน (สุขภาพดี)';
+                badgeClass = 'bg-mint-light text-mint-text border border-mint-dark';
+                description = 'ยอดเยี่ยมมาก! ค่า BMI ของคุณอยู่ในเกณฑ์สมส่วน รักษาสมดุลนี้ไว้ด้วยการทานผักผลไม้ ดื่มน้ำให้เพียงพอ และออกกำลังกายอย่างสม่ำเสมอต่อไปนะ';
+                adviceIcon = '🥑';
+                mascotMsg = 'เก่งมากเลย! รักษาสุขภาพและหุ่นดีๆ แบบนี้ต่อไปนะ';
+            } else if (bmi >= 23.0 && bmi <= 24.9) {
+                category = 'overweight';
+                statusText = 'ท้วม / น้ำหนักเกิน';
+                badgeClass = 'bg-amber-50 text-amber-800 border border-amber-300';
+                description = 'น้ำหนักเริ่มเกินเกณฑ์มาตรฐานเล็กน้อย ลองลดอาหารหวาน มัน เค็ม เพิ่มสัดส่วนผักใบเขียวในมื้ออาหาร และหาเวลาขยับร่างกายวันละ 30 นาทีดูนะ';
+                adviceIcon = '🥦';
+                mascotMsg = 'ปรับอาหารอีกนิด ขยับตัวอีกหน่อย กลับมาสมส่วนได้แน่นอน!';
+            } else if (bmi >= 25.0 && bmi <= 29.9) {
+                category = 'obese';
+                statusText = 'อ้วนระดับ 1';
+                badgeClass = 'bg-orange-50 text-orange-800 border border-orange-300';
+                description = 'ค่า BMI อยู่ในเกณฑ์อ้วน มีความเสี่ยงต่อปัญหาสุขภาพ แนะนำให้ควบคุมปริมาณแคลอรี เลี่ยงของทอดและน้ำหวาน พร้อมออกกำลังกายแบบคาร์ดิโอควบคู่ไปด้วย';
+                adviceIcon = '🥗';
+                mascotMsg = 'เราเป็นกำลังใจให้นะ! ค่อยๆ ปรับพฤติกรรมเพื่อสุขภาพที่ดีขึ้น';
+            } else {
+                category = 'obese';
+                statusText = 'อ้วนระดับ 2 (อ้วนมาก)';
+                badgeClass = 'bg-rose-50 text-rose-800 border border-rose-300';
+                description = 'ค่า BMI สูงกว่าเกณฑ์มาก ควรใส่ใจดูแลสุขภาพเป็นพิเศษ ปรับพฤติกรรมการกินอย่างจริงจัง หรือปรึกษาแพทย์และนักโภชนาการเพื่อวางแผนดูแลสุขภาพอย่างปลอดภัย';
+                adviceIcon = '🍎';
+                mascotMsg = 'สุขภาพสำคัญที่สุด เริ่มต้นดูแลตัวเองตั้งแต่วันนี้เลยนะ!';
+            }
+
+            // 5. อัปเดตการแสดงผลทั้ง 3 รูปแบบ (ตัวเลข, ข้อความ, รูปภาพ)
+            document.getElementById('bmi-number').textContent = bmiFormatted;
+            
+            const badgeEl = document.getElementById('bmi-badge');
+            badgeEl.textContent = statusText;
+            badgeEl.className = `inline-flex items-center gap-1.5 px-3.5 py-1 rounded-full text-sm font-semibold ${badgeClass}`;
+
+            document.getElementById('bmi-illustration').innerHTML = getCategoryIllustration(category);
+            document.getElementById('bmi-description').textContent = description;
+            document.getElementById('advice-icon').textContent = adviceIcon;
+            document.getElementById('mascot-speech').textContent = mascotMsg;
+
+            // สลับหน้าจอจาก Placeholder เป็นหน้าจอผลลัพธ์
+            document.getElementById('result-placeholder').classList.add('hidden');
+            document.getElementById('result-content').classList.remove('hidden');
+        }
+
+        /**
+         * ฟังก์ชันล้างข้อมูลในฟอร์มและรีเซ็ตหน้าจอกลับสู่ค่าเริ่มต้น
+         */
+        function resetForm() {
+            hideError();
+            document.getElementById('weight').value = '';
+            document.getElementById('height').value = '';
+            document.getElementById('result-content').classList.add('hidden');
+            document.getElementById('result-placeholder').classList.remove('hidden');
+            document.getElementById('mascot-speech').textContent = 'สวัสดี! กรอกน้ำหนักและส่วนสูงให้เราช่วยคำนวณนะ';
+        }
+
+        // รองรับการกดปุ่ม Enter ในช่องกรอกข้อมูลเพื่อคำนวณทันที
+        document.addEventListener('DOMContentLoaded', () => {
+            const inputs = [document.getElementById('weight'), document.getElementById('height')];
+            inputs.forEach(input => {
+                input.addEventListener('keypress', (e) => {
+                    if (e.key === 'Enter') {
+                        e.preventDefault();
+                        calculateBMI();
+                    }
+                });
+            });
+        });
+
+        /**
+         * ฟังก์ชันเปลี่ยนจากหน้าปกเข้าสู่หน้าคำนวณหลัก
+         */
+        function enterApp() {
+            const cover = document.getElementById('cover-screen');
+            const mainApp = document.getElementById('main-app');
+            
+            cover.classList.add('opacity-0', 'pointer-events-none', 'scale-95');
+            mainApp.classList.remove('hidden');
+            
+            setTimeout(() => {
+                cover.classList.add('hidden');
+                mainApp.classList.remove('opacity-0');
+            }, 300);
+        }
+
+        /**
+         * ฟังก์ชันกลับไปยังหน้าปก
+         */
+        function backToCover() {
+            const cover = document.getElementById('cover-screen');
+            const mainApp = document.getElementById('main-app');
+
+            mainApp.classList.add('opacity-0');
+            cover.classList.remove('hidden');
+            
+            setTimeout(() => {
+                mainApp.classList.add('hidden');
+                cover.classList.remove('opacity-0', 'pointer-events-none', 'scale-95');
+            }, 250);
+        }
+    </script>
+</body>
+</html>
